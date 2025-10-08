@@ -1,0 +1,47 @@
+# token|param_type|template
+ext|num|    mov edi, {p0}~    mov eax, 0x2000001~    syscall~
+xet|num|    mov edi, eax~    mov eax, 0x2000001~    syscall~
+prt|str|    mov eax, 0x2000004~    mov edi, 1~    lea rsi, [rel str{id}]~    mov rdx, str{id}_len~    syscall~
+ret|num|    mov eax, {p0}~    ret~
+nl|num|    mov eax, 0x2000004~    mov edi, 1~    lea rsi, [rel nl_str]~    mov rdx, 1~    syscall~
+set|num|    mov eax, {p0}~
+ad|num|    add eax, {p0}~
+sb|num|    sub eax, {p0}~
+ml|num|    imul eax, {p0}~
+dv|num|    xor edx, edx~    mov ecx, {p0}~    div ecx~
+md|num|    xor edx, edx~    mov ecx, {p0}~    div ecx~    mov eax, edx~
+cmp|num|    cmp eax, {p0}~
+psh|num|    push rax~
+pop|num|    pop rax~
+inc|num|    inc eax~
+dec|num|    dec eax~
+ban|num|    and eax, {p0}~
+bor|num|    or eax, {p0}~
+bxr|num|    xor eax, {p0}~
+shl|num|    shl eax, {p0}~
+bsl|num|    shl eax, {p0}~
+shr|num|    shr eax, {p0}~
+sv0|num|    mov ebx, eax~
+sv1|num|    mov r12d, eax~
+sv2|num|    mov r13d, eax~
+ld0|num|    mov eax, ebx~
+ld1|num|    mov eax, r12d~
+ld2|num|    mov eax, r13d~
+neg|num|    neg eax~
+not|num|    not eax~
+aa0|num|    add eax, ebx~
+aa1|num|    add eax, r12d~
+aa2|num|    add eax, r13d~
+sm0|num|    sub eax, ebx~
+sm1|num|    sub eax, r12d~
+sm2|num|    sub eax, r13d~
+mm0|num|    imul eax, ebx~
+mm1|num|    imul eax, r12d~
+mm2|num|    imul eax, r13d~
+swp|num|    xchg eax, ebx~
+sw1|num|    xchg eax, r12d~
+sw2|num|    xchg eax, r13d~
+clr|num|    xor eax, eax~
+jmp|lbl|    jmp {label}~
+jlt|lbl|    jl {label}~
+jle|lbl|    jle {label}~
