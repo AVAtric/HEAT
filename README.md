@@ -1,5 +1,7 @@
 # HEAT
 
+![Logo](https://github.com/AVAtric/HEAT/blob/main/logo_large.png)
+
 **HEAT** is an experimental programming language built directly in **x86_64 assembler**.  
 The goal is to design a simple language that compiles to a custom “HEAT assembler,” which is
 then assembled and linked to native executables.
