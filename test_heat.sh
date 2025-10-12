@@ -1,48 +1,110 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# test_heat.sh — runs HEAT tests using existing build binaries; logs to build/test_compiler
+
+# Optional shared helpers
+if [ -f "$(dirname "$0")/common.sh" ]; then
+  # shellcheck source=/dev/null
+  source "$(dirname "$0")/common.sh"
+fi
 
 # Colors for output
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-# Test counter
 PASSED=0
 FAILED=0
 
-# Compile the compiler
-echo "=== Compiling HEAT Compiler ==="
-nasm -fmacho64 heatc_multi.asm -o heatc_multi.o
-xcrun clang -arch x86_64 -Wl,-w heatc_multi.o -o heatc_multi
+# Resolve directories
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$SCRIPT_DIR"                     # adjust if this script lives in a subfolder
+BUILD_DIR="$PROJECT_ROOT/build"
+BASE_DIR="$BUILD_DIR/base_compiler"
+TEST_DIR="$BUILD_DIR/test_compiler"
+LOG_DIR="$TEST_DIR/logs"
 
-# Helper function to run test
+mkdir -p "$TEST_DIR" "$LOG_DIR"
+
+# Use existing base compiler binary
+HEATC="$BASE_DIR/heatc_multi"
+if [ ! -x "$HEATC" ]; then
+  echo -e "${RED}Missing base compiler: $HEATC${NC}"
+  echo "Expected prebuilt binary at: $HEATC" | tee "$LOG_DIR/error_missing_heatc.log"
+  exit 1
+fi
+
+# Helper: slugify test names for log filenames
+slugify() {
+  echo "$1" | tr '[:space:]/' '_' | tr -cd '[:alnum:]_.-'
+}
+
+# Helper to run a single test
 run_test() {
-    local name="$1"
-    local code="$2"
-    local expected_exit="$3"
-    local expected_output="$4"
-    
-    echo -n "Testing $name... "
-    
-    # Compile HEAT code
-    printf "$code" | ./heatc_multi > out.asm 2>/dev/null
-    nasm -fmacho64 out.asm -o out.o 2>/dev/null
-    xcrun clang -arch x86_64 -Wl,-w out.o -o out 2>/dev/null
-    
-    # Run and capture output
-    output=$(./out 2>&1)
-    exit_code=$?
-    
-    # Check results
-    if [ "$exit_code" = "$expected_exit" ] && [ "$output" = "$expected_output" ]; then
-        echo -e "${GREEN}PASSED${NC}"
-        ((PASSED++))
-    else
-        echo -e "${RED}FAILED${NC}"
-        echo "  Expected exit: $expected_exit, got: $exit_code"
-        echo "  Expected output: '$expected_output'"
-        echo "  Got output: '$output'"
-        ((FAILED++))
-    fi
+  local name="$1"
+  local code="$2"
+  local expected_exit="$3"
+  local expected_output="$4"
+
+  local slug; slug="$(slugify "$name")"
+  local asm="$TEST_DIR/out_${slug}.asm"
+  local obj="$TEST_DIR/out_${slug}.o"
+  local bin="$TEST_DIR/out_${slug}"
+
+  local log_compile="$LOG_DIR/${slug}_compile.log"
+  local log_asm="$LOG_DIR/${slug}_assemble.log"
+  local log_link="$LOG_DIR/${slug}_link.log"
+  local log_run_out="$LOG_DIR/${slug}_stdout.log"
+  local log_run_err="$LOG_DIR/${slug}_stderr.log"
+
+  echo -n "Testing $name... "
+
+  # Compile HEAT code -> ASM using existing compiler
+  {
+    printf "%s" "$code" | "$HEATC" > "$asm"
+  } >"$log_compile" 2>&1 || {
+    echo -e "${RED}FAILED${NC}"
+    echo "  Compiler error. See $log_compile"
+    ((FAILED++))
+    return
+  }
+
+  # Assemble ASM -> OBJ (system tool; we only log)
+  {
+    nasm -fmacho64 "$asm" -o "$obj"
+  } >"$log_asm" 2>&1 || {
+    echo -e "${RED}FAILED${NC}"
+    echo "  Assembler error. See $log_asm"
+    ((FAILED++))
+    return
+  }
+
+  # Link OBJ -> BIN (system tool; we only log)
+  {
+    xcrun clang -arch x86_64 -Wl,-w "$obj" -o "$bin"
+  } >"$log_link" 2>&1 || {
+    echo -e "${RED}FAILED${NC}"
+    echo "  Linker error. See $log_link"
+    ((FAILED++))
+    return
+  }
+
+  # Run program and capture output + exit code
+  "$bin" >"$log_run_out" 2>"$log_run_err"
+  local exit_code=$?
+  local output
+  output="$(cat "$log_run_out")"
+
+  if [ "$exit_code" = "$expected_exit" ] && [ "$output" = "$expected_output" ]; then
+    echo -e "${GREEN}PASSED${NC}"
+    ((PASSED++))
+  else
+    echo -e "${RED}FAILED${NC}"
+    echo "  Expected exit: $expected_exit, got: $exit_code"
+    echo "  Expected output: '$expected_output'"
+    echo "  Got output:     '$(printf "%s" "$output")'"
+    echo "  See logs: $log_compile, $log_asm, $log_link, $log_run_out, $log_run_err"
+    ((FAILED++))
+  fi
 }
 
 echo ""
@@ -79,7 +141,7 @@ run_test "Bitwise NOT" "set 213; not 0; xet 0;" 42 ""
 run_test "Save and load v0" "set 42; sv0 0; set 10; ld0 0; xet 0;" 42 ""
 run_test "Save and load v1" "set 42; sv1 0; set 10; ld1 0; xet 0;" 42 ""
 run_test "Save and load v2" "set 42; sv2 0; set 10; ld2 0; xet 0;" 42 ""
-run_test "Multi-variable" "set 10; sv0 0; set 20; sv1 0; ld0 0; ld1 0; ad 0; xet 0;" 20 ""  # 20+0=20
+run_test "Multi-variable" "set 10; sv0 0; set 20; sv1 0; ld0 0; ld1 0; ad 0; xet 0;" 20 ""
 
 # === Stack Tests ===
 run_test "Push and pop" "set 42; psh 0; set 10; pop 0; xet 0;" 42 ""
@@ -95,58 +157,26 @@ run_test "Bitwise mask" "set 255; ban 15; xet 0;" 15 ""
 echo ""
 echo "=== Label and Jump Tests ==="
 
-# Test 1: Simple unconditional jump
 run_test "Unconditional jump" "set 42; jmp skip; set 99; skip: xet 0;" 42 ""
-
-# Test 2: Jump forward over code
 run_test "Jump forward" "set 10; jmp end; ad 100; end: xet 0;" 10 ""
-
-# Test 3: Conditional jump - less than (true)
 run_test "Jump if less (true)" "set 5; cmp 10; jlt yes; set 99; jmp end; yes: set 42; end: xet 0;" 42 ""
-
-# Test 4: Conditional jump - less than (false)
 run_test "Jump if less (false)" "set 15; cmp 10; jlt yes; set 42; jmp end; yes: set 99; end: xet 0;" 42 ""
-
-# Test 5: Conditional jump - less or equal (equal)
 run_test "Jump if less/equal (=)" "set 10; cmp 10; jle yes; set 99; jmp end; yes: set 42; end: xet 0;" 42 ""
-
-# Test 6: Conditional jump - less or equal (less)
 run_test "Jump if less/equal (<)" "set 5; cmp 10; jle yes; set 99; jmp end; yes: set 42; end: xet 0;" 42 ""
-
-# Test 7: Simple loop (count down)
 run_test "Loop countdown" "set 3; loop: dec 0; cmp 0; jlt done; jmp loop; done: set 42; xet 0;" 42 ""
-
-# Test 8: Loop with accumulator
 run_test "Loop accumulator" "set 0; sv0 0; set 5; loop: ad 1; sv1 0; ld0 0; ad 1; sv0 0; ld1 0; cmp 10; jlt loop; ld0 0; xet 0;" 5 ""
-
-# Test 9: Multiple labels
 run_test "Multiple labels" "jmp third; first: set 1; jmp end; second: set 2; jmp end; third: set 3; jmp end; end: xet 0;" 3 ""
-
-# Test 10: Skip with label
 run_test "Skip section" "set 10; jmp add20; ad 50; jmp end; add20: ad 20; end: xet 0;" 30 ""
-
-# Test 11: Nested jumps
 run_test "Nested jumps" "set 1; jmp a; b: ad 10; jmp c; a: ad 5; jmp b; c: ad 20; xet 0;" 36 ""
-
-# Test 12: Loop with print
 run_test "Loop with print" "set 3; loop: dec 0; prt 'X'; cmp 0; jlt done; jmp loop; done: nl 0; ext 0;" 0 "XXX"
-
-# Test 13: Conditional with variable
 run_test "Conditional var" "set 5; sv0 0; set 3; ld0 0; cmp 0; jlt small; set 99; jmp end; small: set 42; end: xet 0;" 42 ""
-
-# Test 14: Jump table simulation
 run_test "Jump table" "set 2; cmp 1; jlt case0; jmp case1; case0: set 10; jmp end; case1: set 20; end: xet 0;" 20 ""
-
-# Test 15: Loop with counter
 run_test "Count to 10" "set 0; loop: inc 0; cmp 10; jlt loop; xet 0;" 10 ""
-
 
 echo ""
 echo "=== Results ==="
 echo -e "${GREEN}Passed: $PASSED${NC}"
 echo -e "${RED}Failed: $FAILED${NC}"
 
-# Cleanup
-rm -f out.asm out.o out heatc_multi.o heatc_multi
-
+# Keep artifacts/logs for inspection
 exit $FAILED

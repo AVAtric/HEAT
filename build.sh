@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source "$(dirname "$0")/common.sh"
 # build.sh — build base compiler, then compile & run a .ha program via file input.
 # Usage:
 #   ./build.sh                         # uses ./sample.ha
@@ -21,19 +22,6 @@ INPUT="$INPUT_DIR/$INPUT_BASENAME"
 build_dir="build"
 build_base_compiler="$build_dir/base_compiler"
 build_adv_compiler="$build_dir/adv_compiler"
-
-# Function to prepare build directory
-prepare_build_dir() {
-  local dir="$1"
-  if [ -d "$dir" ]; then
-    echo "Cleaning existing directory: $dir"
-    # shellcheck disable=SC2115
-    rm -rf "$dir"/*
-  else
-    echo "Creating directory: $dir"
-  fi
-  mkdir -p "$dir"
-}
 
 # Prepare build directories
 prepare_build_dir "$build_base_compiler"
