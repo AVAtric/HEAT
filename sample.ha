@@ -1,0 +1,1 @@
+prt 'Hello World!'; nl 0; ext 0;
