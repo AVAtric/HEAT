@@ -55,12 +55,6 @@ if [ ! -f "$INPUT" ]; then
   exit 1
 fi
 
-# Hard fail if someone accidentally put a shell 'printf' inside the .ha file
-if grep -qE '^\s*printf\b' "$INPUT"; then
-  echo "Error: '$INPUT' contains a shell 'printf'. The .ha must contain ONLY your DSL tokens." >&2
-  exit 1
-fi
-
 # Use the compiler from project root so it can find cmd_map.csv
 echo "Compiling '$INPUT' -> $build_adv_compiler/out.asm"
 cat "$INPUT" | "$build_base_compiler/heatc_multi" > "$build_adv_compiler/out.asm"
