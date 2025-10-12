@@ -27,10 +27,10 @@ build_adv_compiler="$build_dir/adv_compiler"
 mkdir -p "$build_base_compiler" "$build_adv_compiler"
 
 # Build base compiler
-echo "Assembling heatc_multi.asm..."
+echo "Assembling $build_base_compiler/heatc_multi.asm..."
 pushd "$build_base_compiler" >/dev/null
 nasm -fmacho64 "$PROJ_ROOT/heatc_multi.asm" -o heatc_multi.o
-echo "Linking heatc_multi.o..."
+echo "Linking $build_base_compiler/heatc_multi.o..."
 xcrun clang -arch x86_64 -Wl,-w heatc_multi.o -o heatc_multi
 echo "Build complete: $build_base_compiler/heatc_multi"
 popd >/dev/null
@@ -49,20 +49,18 @@ if grep -qE '^\s*printf\b' "$INPUT"; then
 fi
 
 # Use the compiler like: printf "..." | ./heatc_multi  — but from file
-echo "Compiling '$INPUT' -> out.asm"
+echo "Compiling '$INPUT' -> $build_adv_compiler/out.asm"
 cat "$INPUT" | "$build_base_compiler/heatc_multi" > "$build_adv_compiler/out.asm"
 
-# Show generated assembly, then assemble, link, run
+# Generated assembly, link and run
 pushd "$build_adv_compiler" >/dev/null
-echo "===== out.asm ====="
-cat out.asm
 
-echo "Assembling out.asm -> out.o"
+echo "Assembling $build_adv_compiler/out.asm -> $build_adv_compiler/out.o"
 nasm -fmacho64 out.asm -o out.o
 
-echo "Linking out.o -> out"
+echo "Linking $build_adv_compiler/out.o -> $build_adv_compiler/out"
 xcrun clang -arch x86_64 -Wl,-w out.o -o out
 
-echo "Running ./out"
+echo "Running $build_adv_compiler//out"
 ./out
 popd >/dev/null
