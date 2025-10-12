@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # build.sh — build base compiler, then compile & run a .ha program via file input.
 # Usage:
-#   chmod +x build.sh
 #   ./build.sh                         # uses ./sample.ha
 #   ./build.sh /absolute/path/foo.ha   # or any other .ha
 
