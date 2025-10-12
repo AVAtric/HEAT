@@ -51,7 +51,6 @@ popd >/dev/null
 # Make sure INPUT exists
 if [ ! -f "$INPUT" ]; then
   echo "Error: input file not found: $INPUT" >&2
-  echo "Tip: create it with EXACT content on one line, no shell 'printf' inside the file." >&2
   exit 1
 fi
 
