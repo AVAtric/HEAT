@@ -1,6 +1,6 @@
 # HEAT
 
-![alt text](Assets/logo_large.png)
+![alt text](assets/logo_large.png)
 
 **HEAT** is an experimental programming language built directly in **x86_64 assembler**.  
 The goal is to design a simple language that compiles to a custom “HEAT assembler,” which is

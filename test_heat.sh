@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # test_heat.sh — runs HEAT tests using existing build binaries; logs to build/test_compiler
+sh build.sh
 
 # Optional shared helpers
 if [ -f "$(dirname "$0")/common.sh" ]; then
@@ -22,6 +23,12 @@ BUILD_DIR="$PROJECT_ROOT/build"
 BASE_DIR="$BUILD_DIR/base_compiler"
 TEST_DIR="$BUILD_DIR/test_compiler"
 LOG_DIR="$TEST_DIR/logs"
+
+cleanup_tests() {
+  # shellcheck disable=SC2317
+  rm -f "$TEST_DIR"/out_*.o "$TEST_DIR"/out_*.asm "$TEST_DIR"/out_* 2>/dev/null || true
+}
+trap cleanup_tests EXIT
 
 mkdir -p "$TEST_DIR" "$LOG_DIR"
 
@@ -178,5 +185,9 @@ echo "=== Results ==="
 echo -e "${GREEN}Passed: $PASSED${NC}"
 echo -e "${RED}Failed: $FAILED${NC}"
 
-# Keep artifacts/logs for inspection
+# --- Cleanup: remove all per-test artifacts (bins, .o, and .asm); keep logs ---
+rm -f "$TEST_DIR"/out_*.o 2>/dev/null || true
+rm -f "$TEST_DIR"/out_*.asm 2>/dev/null || true
+rm -f "$TEST_DIR"/out_* 2>/dev/null || true
+
 exit $FAILED
