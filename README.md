@@ -13,6 +13,8 @@ then assembled and linked to native executables.
 ```
 .
 ├── build.sh          # Main build script (compiles, assembles, links, and runs HEAT programs)
+├── test_heat.sh      # Automated test suite for HEAT compiler behavior
+├── common.sh         # Shared functions and utilities used by multiple scripts
 ├── heatc_multi.asm   # Core base compiler written in NASM assembler
 ├── cmd_map.csv       # CSV-based opcode/command mapping table
 ├── sample.ha         # Example HEAT source file
@@ -73,13 +75,62 @@ Hello World!
 
 ---
 
+## Testing the Compiler
+
+The HEAT project includes an automated test suite that verifies compiler correctness.
+
+### Run all tests
+
+```bash
+chmod +x test_heat.sh
+./test_heat.sh
+```
+
+This script:
+- Automatically rebuilds the base compiler (`build.sh` is called first).
+- Runs dozens of tests covering:
+   - Printing and exit codes
+   - Arithmetic and bitwise operations
+   - Stack and variable behavior
+   - Labels, jumps, and loops
+- Produces detailed logs under `build/test_compiler/logs/`.
+- Deletes all temporary binaries and empty logs after execution.
+
+Example output:
+
+```
+=== Running Tests ===
+Testing Basic exit... PASSED
+Testing Print string... PASSED
+Testing Addition... PASSED
+Testing Jump forward... PASSED
+
+=== Results ===
+Passed: 46
+Failed: 0
+```
+
+Logs are only kept if they contain actual output or errors.  
+Empty logs are automatically removed for cleaner results.
+
+---
+
 ## Behavior
 
-Each run of `build.sh` ensures a clean environment:
+Each run of `build.sh` or `test_heat.sh` ensures a clean environment:
 
-- If the `build/` folder exists, its contents are deleted.
-- Required subdirectories are recreated:
-  - `build/base_compiler`
-  - `build/adv_compiler`
+- The `build/` folder is cleared before compilation.
+- Required subdirectories are recreated automatically:
+   - `build/base_compiler`
+   - `build/adv_compiler`
+   - `build/test_compiler`
+- Temporary `.o`, `.asm`, and compiled executables are deleted after tests.
 
-All generated object and binary files are stored inside these subdirectories.
+All generated artifacts remain isolated inside the `build/` directory.
+
+---
+
+## License
+
+This project is distributed under the terms of the **GNU General Public License v3.0**.  
+See the [LICENSE](LICENSE) file for full details.
